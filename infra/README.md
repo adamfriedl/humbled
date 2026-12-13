@@ -120,7 +120,9 @@ Dev is **paused** while `paused = true` (the default in `envs/dev/variables.tf`)
   and both Cloud Run services scale to zero.
 - The web app is still deployed but errors without its database.
 
-The deploy workflow applies this on the next merge to main, like any infra change.
+The deploy workflow applies this on the next merge to main, like any infra change. While
+paused, deploys run `terraform apply` and skip building and rolling out images: a new revision
+can't pass its startup probe with the database stopped.
 
 **Resume:** start the instance first, then flip the switch. A stopped instance can make
 Terraform's refresh of its users and databases fail, so don't rely on the apply to start it.
@@ -130,9 +132,10 @@ gcloud sql instances list --project PROJECT            # the name is humbled-<su
 gcloud sql instances patch INSTANCE --activation-policy=ALWAYS --project PROJECT
 ```
 
-Then set `paused` to `false` in `envs/dev/variables.tf` and merge. While paused, prefer not to
-merge other changes under `apps/`, `packages/`, `content/` or `infra/`: each merge runs a
-deploy, and its `terraform apply` refreshes the stopped instance.
+Then set `paused` to `false` in `envs/dev/variables.tf` and merge; that deploy rolls out the
+current images again. While paused, prefer not to merge other changes under `apps/`,
+`packages/`, `content/` or `infra/`: each merge runs a deploy, and its `terraform apply`
+refreshes the stopped instance.
 
 To stop paying for storage too, `terraform destroy` (below) removes everything billable,
 including the database and its data.
