@@ -25,6 +25,7 @@ module "database" {
   network_id                  = module.network.network_id
   private_services_connection = module.network.private_services_connection
   tier                        = var.database_tier
+  activation_policy           = var.paused ? "NEVER" : "ALWAYS"
   deletion_protection         = false
   retained_backups            = 3
 }
@@ -109,7 +110,7 @@ resource "google_cloud_scheduler_job" "web_warm" {
   schedule         = "*/5 * * * *"
   time_zone        = "Etc/UTC"
   attempt_deadline = "15s"
-  paused           = var.scheduler_paused
+  paused           = var.scheduler_paused || var.paused
 
   http_target {
     http_method = "GET"
@@ -143,7 +144,7 @@ module "scheduling" {
   region              = var.region
   worker_url          = module.worker.uri
   push_identity_email = module.security.push_service_account_email
-  paused              = var.scheduler_paused
+  paused              = var.scheduler_paused || var.paused
 }
 
 module "billing_guard" {

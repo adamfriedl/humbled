@@ -110,6 +110,33 @@ To serve it on a domain such as `dev.humbled.cv` (ADR 0014):
 4. **Add that record with the proxy off** ("DNS only" in Cloudflare). Google issues the
    certificate within about 15 minutes to a day, and only while the name points straight at it.
 
+## Pausing
+
+Dev is **paused** while `paused = true` (the default in `envs/dev/variables.tf`):
+
+- Cloud SQL is stopped (`activation_policy = "NEVER"`). No instance charges; its disk (10 GB
+  SSD) and backups are still billed, roughly $2 to $3 a month. All data is kept.
+- Every Scheduler job is paused, including `web-keep-warm`, so the worker makes no LLM calls
+  and both Cloud Run services scale to zero.
+- The web app is still deployed but errors without its database.
+
+The deploy workflow applies this on the next merge to main, like any infra change.
+
+**Resume:** start the instance first, then flip the switch. A stopped instance can make
+Terraform's refresh of its users and databases fail, so don't rely on the apply to start it.
+
+```bash
+gcloud sql instances list --project PROJECT            # the name is humbled-<suffix>
+gcloud sql instances patch INSTANCE --activation-policy=ALWAYS --project PROJECT
+```
+
+Then set `paused` to `false` in `envs/dev/variables.tf` and merge. While paused, prefer not to
+merge other changes under `apps/`, `packages/`, `content/` or `infra/`: each merge runs a
+deploy, and its `terraform apply` refreshes the stopped instance.
+
+To stop paying for storage too, `terraform destroy` (below) removes everything billable,
+including the database and its data.
+
 ## Teardown
 
 `terraform destroy` in `envs/dev` removes everything billable. Deletion protection is off in
