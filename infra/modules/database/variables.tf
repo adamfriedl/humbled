@@ -40,6 +40,16 @@ variable "disk_size_gb" {
   }
 }
 
+variable "activation_policy" {
+  description = "ALWAYS runs the instance; NEVER stops it (no instance charges; storage and backups are still billed, data is kept)."
+  type        = string
+  default     = "ALWAYS"
+  validation {
+    condition     = contains(["ALWAYS", "NEVER"], var.activation_policy)
+    error_message = "activation_policy must be ALWAYS or NEVER."
+  }
+}
+
 variable "high_availability" {
   description = "Regional (HA) instead of zonal."
   type        = bool

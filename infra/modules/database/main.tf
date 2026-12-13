@@ -19,6 +19,7 @@ resource "google_sql_database_instance" "this" {
   settings {
     edition           = "ENTERPRISE"
     tier              = var.tier
+    activation_policy = var.activation_policy
     availability_type = var.high_availability ? "REGIONAL" : "ZONAL"
     disk_type         = "PD_SSD"
     disk_size         = var.disk_size_gb

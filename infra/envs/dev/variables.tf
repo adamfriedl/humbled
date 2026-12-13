@@ -33,6 +33,12 @@ variable "alert_emails" {
   default     = []
 }
 
+variable "paused" {
+  description = "Pause the dev environment: stop Cloud SQL (data kept) and pause every Scheduler job. See infra/README.md, \"Pausing\"."
+  type        = bool
+  default     = true
+}
+
 variable "scheduler_paused" {
   description = "Keep the Scheduler jobs paused (e.g. before the first real image is deployed)."
   type        = bool
