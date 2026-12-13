@@ -31,3 +31,8 @@ output "web_dns_records" {
     ]
   ])
 }
+
+output "paused" {
+  description = "Whether dev is paused (Cloud SQL stopped, Scheduler jobs paused). The deploy workflow skips the Cloud Run rollout while true."
+  value       = var.paused
+}

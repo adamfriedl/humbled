@@ -2,7 +2,8 @@ name: Deploy
 
 # Dev: `terraform plan` on pull requests (posted as a comment), and on merge to main:
 # `terraform apply`, then build the worker and web images, push them to Artifact Registry and
-# deploy each by digest.
+# deploy each by digest. While dev is paused (`paused` in infra/envs/dev), only the apply
+# runs: new revisions can't pass their startup probe with Cloud SQL stopped.
 # Needs the bootstrap outputs as repository variables (see infra/README.md); until they're set,
 # every job is skipped.
 on:
@@ -87,8 +88,15 @@ jobs:
           terraform init -input=false -backend-config="bucket=${{ vars.TF_STATE_BUCKET }}"
           terraform apply -input=false -auto-approve -lock-timeout=5m
           echo "IMAGE_REPO=$(terraform output -raw image_repository)" >> "$GITHUB_ENV"
+          echo "PAUSED=$(terraform output -raw paused)" >> "$GITHUB_ENV"
+
+      - name: skip rollout (dev is paused)
+        if: env.PAUSED == 'true'
+        run: |
+          echo "Dev is paused: applied Terraform, skipped building and deploying images. See infra/README.md, \"Pausing\"." >> "$GITHUB_STEP_SUMMARY"
 
       - name: build and push images
+        if: env.PAUSED != 'true'
         run: |
           gcloud auth configure-docker "${REGION}-docker.pkg.dev" --quiet
           for app in worker web; do
@@ -101,6 +109,7 @@ jobs:
 
       # Terraform owns the services' shape and ignores their images; this sets each by digest.
       - name: deploy
+        if: env.PAUSED != 'true'
         run: |
           gcloud run services update worker --region "$REGION" --image "$IMAGE_WORKER" --quiet
           gcloud run services update web --region "$REGION" --image "$IMAGE_WEB" --quiet
